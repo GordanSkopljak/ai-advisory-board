@@ -215,6 +215,11 @@ describe("registry and mock mode", () => {
     expect(s.every((x) => x.adapter)).toBe(true);
   });
 
+  it("can simulate missing keys in mock mode", () => {
+    const s = buildSeats({ MOCK_MODE: "true", MOCK_MISSING_MEMBERS: "claude, DeepSeek" });
+    expect(s.filter((x) => !x.adapter).map((x) => x.member.id)).toEqual(["claude", "deepseek"]);
+  });
+
   it("runs a full session end to end with mock adapters", async () => {
     const s = MEMBERS.map((member) => ({
       member,

@@ -36,14 +36,11 @@ export function clampInt(v: string | undefined, def: number, min: number, max: n
 /** Build one seat per board member from the environment. Never throws. */
 export function buildSeats(env: Env = process.env): Seat[] {
   const mock = isMockMode(env);
-  const failing = new Set(
-    (env.MOCK_FAIL_MEMBERS ?? "")
-      .split(",")
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean),
-  );
+  const failing = idSet(env.MOCK_FAIL_MEMBERS);
+  const absent = idSet(env.MOCK_MISSING_MEMBERS);
   return MEMBERS.map((member): Seat => {
     if (mock) {
+      if (absent.has(member.id)) return { member, adapter: null, model: null, missing: "key" };
       const adapter = createMockAdapter(member.id, { fail: failing.has(member.id) });
       return { member, adapter, model: adapter.model };
     }
@@ -57,6 +54,15 @@ export function buildSeats(env: Env = process.env): Seat[] {
       return { member, adapter: null, model, missing: "key" };
     }
   });
+}
+
+function idSet(v: string | undefined) {
+  return new Set(
+    (v ?? "")
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
+  );
 }
 
 function createAdapter(member: MemberConfig, apiKey: string, model: string, env: Env): ProviderAdapter {
