@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { HistorySidebar } from "@/components/HistorySidebar";
 import { Landing, type BoardInfo } from "@/components/Landing";
@@ -7,7 +8,9 @@ import { RoundIndicator } from "@/components/RoundIndicator";
 import { VerdictPanel } from "@/components/VerdictPanel";
 import { sessionToMarkdown } from "@/lib/exportMarkdown";
 import { clearHistory, deleteSession, loadHistory, saveSession, type HistoryItem } from "@/lib/history";
-import type { SessionState } from "@/lib/session";
+import { saveUsageRecord } from "@/lib/usageLedger";
+import { isOff, type SessionState } from "@/lib/session";
+import { useSwitches } from "@/lib/switches";
 import { useDebate } from "@/lib/useDebate";
 
 export default function Home() {
@@ -17,9 +20,13 @@ export default function Home() {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
 
   const onFinished = useCallback((s: SessionState) => {
-    if (s.members.length) setHistory(saveSession(s));
+    if (!s.members.length) return;
+    setHistory(saveSession(s));
+    saveUsageRecord(s);
   }, []);
-  const { session, start, stop, show } = useDebate(onFinished);
+  const { session, start, stop, show, setMemberOn } = useDebate(onFinished);
+  const { off, setOn } = useSwitches();
+  const [switchErrors, setSwitchErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     setHistory(loadHistory());
@@ -40,6 +47,17 @@ export default function Home() {
   };
 
   const running = !!session && (session.phase === "connecting" || session.phase === "debating" || session.phase === "verdict");
+
+  const toggleMember = async (memberId: string, on: boolean) => {
+    setOn(memberId, on);
+    setSwitchErrors(({ [memberId]: _old, ...rest }) => rest);
+    if (!running) return;
+    const err = await setMemberOn(memberId, on);
+    if (err) {
+      setOn(memberId, !on);
+      setSwitchErrors((e) => ({ ...e, [memberId]: `Could not switch ${on ? "on" : "off"}: ${err}` }));
+    }
+  };
 
   const exportMd = () => {
     if (!session) return;
@@ -93,6 +111,9 @@ export default function Home() {
             </span>
           )}
           <div className="ml-auto flex items-center gap-2">
+            <Link href="/usage" className="rounded-md px-2 py-1.5 text-sm text-muted hover:text-ink">
+              Usage
+            </Link>
             {session && (
               <>
                 {running ? (
@@ -128,9 +149,15 @@ export default function Home() {
 
         <main className="flex-1">
           {!session ? (
-            <Landing board={board} onSubmit={(q, r) => start(q, r)} />
+            <Landing board={board} off={off} onToggle={toggleMember} onSubmit={(q, r) => start(q, r, off)} />
           ) : (
-            <BoardView session={session} />
+            <BoardView
+              session={session}
+              running={running}
+              off={off}
+              onToggle={toggleMember}
+              switchErrors={switchErrors}
+            />
           )}
         </main>
       </div>
@@ -138,7 +165,19 @@ export default function Home() {
   );
 }
 
-function BoardView({ session }: { session: SessionState }) {
+function BoardView({
+  session,
+  running,
+  off,
+  onToggle,
+  switchErrors,
+}: {
+  session: SessionState;
+  running: boolean;
+  off: string[];
+  onToggle: (memberId: string, on: boolean) => void;
+  switchErrors: Record<string, string>;
+}) {
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-5 px-4 py-5 sm:px-6">
       <div className="space-y-3">
@@ -148,6 +187,11 @@ function BoardView({ session }: { session: SessionState }) {
         </div>
         <RoundIndicator session={session} />
         {session.phase === "connecting" && <p className="text-sm text-muted">Convening the board...</p>}
+        {session.phase === "halted" && session.error && (
+          <p className="rounded-lg border border-amber-400/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-200 light:text-amber-800">
+            {session.error}
+          </p>
+        )}
         {(session.phase === "error" || session.phase === "cancelled") && session.error && (
           <p className="rounded-lg border border-rose-400/30 bg-rose-500/10 px-4 py-2 text-sm text-rose-300 light:text-rose-700">
             {session.error}
@@ -157,13 +201,25 @@ function BoardView({ session }: { session: SessionState }) {
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {session.members.map((m) => (
-          <MemberPanel key={`${session.id}-${m.id}`} member={m} session={session} />
+          <MemberPanel
+            key={`${session.id}-${m.id}`}
+            member={m}
+            session={session}
+            switchOn={running ? !off.includes(m.id) : !isOff(session, m.id)}
+            onToggle={running ? (on) => onToggle(m.id, on) : undefined}
+            switchDisabledReason={running ? undefined : "Debate finished. Switches apply to the next question."}
+            switchError={switchErrors[m.id]}
+          />
         ))}
       </div>
 
       <VerdictPanel session={session} />
       <p className="pb-6 text-center text-[11px] text-muted">
-        AI advisors can be wrong. Token counts are approximate and only shown when a provider reports them.
+        AI advisors can be wrong. Token counts are approximate and only shown when a provider reports them. Costs are on the{" "}
+        <Link href="/usage" className="underline underline-offset-2 hover:text-ink">
+          usage page
+        </Link>
+        .
       </p>
     </div>
   );

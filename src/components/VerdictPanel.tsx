@@ -1,5 +1,5 @@
 "use client";
-import type { SessionState } from "@/lib/session";
+import { isFinished, type SessionState } from "@/lib/session";
 import { Markdown } from "./Markdown";
 import { StatusPill } from "./StatusPill";
 
@@ -8,7 +8,8 @@ export function VerdictPanel({ session }: { session: SessionState }) {
   const chair = v.chair;
   const status =
     v.status === "streaming" ? (v.text ? "streaming" : "thinking") : v.status === "done" ? "done" : v.status === "error" ? "error" : "waiting";
-  const finished = session.phase === "done" || session.phase === "error" || session.phase === "cancelled";
+  const finished = isFinished(session);
+  const nameOf = (id: string | null) => (id ? (session.members.find((m) => m.id === id)?.name ?? id) : null);
 
   return (
     <section
@@ -57,7 +58,10 @@ export function VerdictPanel({ session }: { session: SessionState }) {
         {v.failures.length > 0 && v.status !== "error" && (
           <ul className="mt-4 space-y-1 border-t border-line pt-3 text-xs text-muted">
             {v.failures.map((f, i) => (
-              <li key={i}>Earlier attempt failed{f.memberId ? ` (${f.memberId})` : ""}: {f.error}</li>
+              <li key={i}>
+                {f.switchedOff ? "Earlier attempt stopped" : "Earlier attempt failed"}
+                {f.memberId ? ` (${nameOf(f.memberId)})` : ""}: {f.error}
+              </li>
             ))}
           </ul>
         )}

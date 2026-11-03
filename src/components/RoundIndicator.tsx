@@ -2,11 +2,14 @@ import type { SessionState } from "@/lib/session";
 
 export function RoundIndicator({ session }: { session: SessionState }) {
   const steps = [
-    ...Array.from({ length: session.rounds }, (_, i) => ({
-      key: `r${i + 1}`,
-      label: `Round ${i + 1}`,
-      sub: i === 0 ? "Independent answers" : "Critique and revise",
-    })),
+    ...Array.from({ length: session.rounds }, (_, i) => {
+      const skipped = session.skippedRounds?.some((r) => r.round === i + 1);
+      return {
+        key: `r${i + 1}`,
+        label: `Round ${i + 1}`,
+        sub: skipped ? "Skipped: one advisor" : i === 0 ? "Independent answers" : "Critique and revise",
+      };
+    }),
     { key: "v", label: "Verdict", sub: "Head of the Board" },
   ];
   const finished = session.phase === "done";
