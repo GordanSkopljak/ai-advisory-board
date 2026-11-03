@@ -4,7 +4,7 @@
  * environment variables (see .env.example), never here.
  */
 
-export type ProviderKind = "anthropic" | "gemini" | "openai-compatible";
+export type ProviderKind = "anthropic" | "gemini" | "openai-compatible" | "perplexity-agent";
 
 export interface MemberConfig {
   /** Stable id used in URLs, events, tests and MOCK_FAIL_MEMBERS. */
@@ -83,9 +83,9 @@ export const MEMBERS: MemberConfig[] = [
     id: "perplexity",
     name: "Perplexity",
     vendor: "Perplexity",
-    provider: "openai-compatible",
+    provider: "perplexity-agent",
     env: { apiKey: "PERPLEXITY_API_KEY", model: "PERPLEXITY_MODEL", baseUrl: "PERPLEXITY_BASE_URL" },
-    defaultBaseUrl: "https://api.perplexity.ai",
+    defaultBaseUrl: "https://api.perplexity.ai/v1",
     streamUsage: false,
     role:
       "Fact checker and researcher. You bring in current facts, data and sources from the web, and flag claims by others that the evidence does not support. Cite your sources.",

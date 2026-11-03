@@ -3,6 +3,7 @@ import { createAnthropicAdapter } from "./anthropic";
 import { createGeminiAdapter } from "./gemini";
 import { createMockAdapter } from "./mock";
 import { createOpenAICompatibleAdapter } from "./openaiCompatible";
+import { createPerplexityAgentAdapter } from "./perplexityAgent";
 import type { ProviderAdapter } from "./types";
 
 export type Env = Record<string, string | undefined>;
@@ -79,6 +80,11 @@ function createAdapter(member: MemberConfig, apiKey: string, model: string, env:
       return createAnthropicAdapter(member.id, apiKey, model);
     case "gemini":
       return createGeminiAdapter(member.id, apiKey, model);
+    case "perplexity-agent": {
+      const baseURL = (member.env.baseUrl && env[member.env.baseUrl]?.trim()) || member.defaultBaseUrl;
+      if (!baseURL) throw new Error(`No base URL for ${member.id}`);
+      return createPerplexityAgentAdapter({ memberId: member.id, apiKey, model, baseURL });
+    }
     case "openai-compatible": {
       const baseURL = (member.env.baseUrl && env[member.env.baseUrl]?.trim()) || member.defaultBaseUrl;
       if (!baseURL) throw new Error(`No base URL for ${member.id}`);

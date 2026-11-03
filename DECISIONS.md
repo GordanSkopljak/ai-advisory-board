@@ -85,3 +85,10 @@ Each item is a call I made without the owner. Revisit any of them freely.
 55. **Charts are hand written** (CSS bars and one SVG line), no chart library. Every chart is a single series in the accent color with direct labels and a table beside it; member colors appear only as small identity dots, because Grok's near white would vanish as a bar in light mode.
 56. **Date ranges are rolling windows** (last 7 or 30 times 24 hours); days on the line chart are local calendar days and quiet days show as zero, which they are.
 57. **CSV has one row per provider call.** Empty token and cost cells mean "no data"; costs are columns named `cost_usd_estimated` and `cost_eur_estimated`, with the rate on every row.
+
+## Perplexity Agent API migration
+
+* **Perplexity moved from `/chat/completions` (Sonar) to its Agent API (`/v1/responses`).** Sonar chat completion calls now fail with a 403 that points to the migration guide. Perplexity has its own adapter (`src/lib/providers/perplexityAgent.ts`), using the OpenAI SDK's `responses.create` against `https://api.perplexity.ai/v1`, which Perplexity documents as compatible.
+* **`PERPLEXITY_MODEL` keeps working with old values.** `sonar` and `sonar-pro` map to effort `fast`, `sonar-reasoning-pro` to `low`, `sonar-deep-research` to `high`, as Perplexity's migration guide recommends. An effort level (`fast`, `low`, `medium`, `high`, `xhigh`) or a `provider/model` id is passed through. An older base URL without `/v1` is fixed automatically.
+* **Sources** come from `response.reasoning.search_results` events and the final `search_results` output item; **usage** from `response.completed`.
+* Verified against a local fake server that mimics the documented event stream; not yet against the live API from the build sandbox.

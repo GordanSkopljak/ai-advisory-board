@@ -8,7 +8,7 @@ Bring a problem to a board of up to seven AI advisors and watch them debate it l
 | Gemini | Google | Systems thinker, second order effects |
 | DeepSeek | DeepSeek (OpenAI compatible) | Rigorous analyst, logic and numbers |
 | Kimi | Moonshot AI (OpenAI compatible) | Contrarian, the option nobody considers |
-| Perplexity | Perplexity (OpenAI compatible) | Live facts and sources, shown as citations |
+| Perplexity | Perplexity (Agent API, `/v1/responses`) | Live facts and sources, shown as citations |
 | ChatGPT | OpenAI | Pragmatic operator, execution and cost |
 | Grok | xAI (OpenAI compatible) | Blunt risk assessor |
 
