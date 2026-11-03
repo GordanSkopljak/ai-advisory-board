@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+
+:root {
+  --bg: #0b0d12;
+  --surface: #12151c;
+  --surface-2: #181c25;
+  --border: #252a36;
+  --text: #e7e9ee;
+  --muted: #8b93a7;
+  --accent: #d97757;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg: #f6f6f3;
+  --surface: #ffffff;
+  --surface-2: #f0f0ec;
+  --border: #dedcd5;
+  --text: #1b1d22;
+  --muted: #646b7a;
+  --accent: #c2603f;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--border);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, ui-serif, serif;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Markdown inside panels */
+.prose-board {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.prose-board > * + * {
+  margin-top: 0.6em;
+}
+.prose-board h1,
+.prose-board h2,
+.prose-board h3 {
+  font-weight: 600;
+  margin-top: 1em;
+  line-height: 1.3;
+}
+.prose-board h1 { font-size: 1.1rem; }
+.prose-board h2 { font-size: 1rem; }
+.prose-board h3 { font-size: 0.95rem; }
+.prose-board ul { list-style: disc; padding-left: 1.25rem; }
+.prose-board ol { list-style: decimal; padding-left: 1.25rem; }
+.prose-board li + li { margin-top: 0.25em; }
+.prose-board a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.prose-board code {
+  font-size: 0.85em;
+  background: var(--surface-2);
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+}
+.prose-board pre { background: var(--surface-2); padding: 0.75rem; border-radius: 8px; overflow-x: auto; }
+.prose-board pre code { background: none; padding: 0; }
+.prose-board blockquote { border-left: 3px solid var(--border); padding-left: 0.75rem; color: var(--muted); }
+.prose-board table { border-collapse: collapse; font-size: 0.8rem; display: block; overflow-x: auto; }
+.prose-board th, .prose-board td { border: 1px solid var(--border); padding: 0.25rem 0.5rem; }
+.prose-verdict { font-size: 0.95rem; }
+.prose-verdict h2 {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin-top: 1.4em;
+}
+.prose-verdict h2:first-child { margin-top: 0; }
+
+.caret::after {
+  content: "";
+  display: inline-block;
+  width: 0.45em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: currentColor;
+  opacity: 0.7;
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+@keyframes pulse-dot { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+.thinking-dots span { animation: pulse-dot 1.2s infinite; }
+.thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+.thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .caret::after, .thinking-dots span { animation: none; }
+}
