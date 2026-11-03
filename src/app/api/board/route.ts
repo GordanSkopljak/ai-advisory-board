@@ -1,4 +1,5 @@
 import { HEAD_MEMBER_ID } from "@config/board";
+import { DEFAULT_USD_TO_EUR_RATE, parseRate } from "@config/pricing";
 import { buildSeats, settings } from "@/lib/providers/registry";
 
 export const runtime = "nodejs";
@@ -17,5 +18,12 @@ export async function GET() {
     configured: !!s.adapter,
     missing: s.adapter ? undefined : s.missing,
   }));
-  return Response.json({ mock: cfg.mock, rounds: cfg.rounds, members });
+  const rate = parseRate(process.env.USD_TO_EUR_RATE);
+  return Response.json({
+    mock: cfg.mock,
+    rounds: cfg.rounds,
+    members,
+    usdToEurRate: rate ?? DEFAULT_USD_TO_EUR_RATE,
+    usdToEurRateSource: rate ? "env" : "default",
+  });
 }
