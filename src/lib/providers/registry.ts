@@ -38,10 +38,12 @@ export function buildSeats(env: Env = process.env): Seat[] {
   const mock = isMockMode(env);
   const failing = idSet(env.MOCK_FAIL_MEMBERS);
   const absent = idSet(env.MOCK_MISSING_MEMBERS);
+  const noUsage = idSet(env.MOCK_NO_USAGE_MEMBERS);
+  const speed = mockSpeed(env.MOCK_SPEED);
   return MEMBERS.map((member): Seat => {
     if (mock) {
       if (absent.has(member.id)) return { member, adapter: null, model: null, missing: "key" };
-      const adapter = createMockAdapter(member.id, { fail: failing.has(member.id) });
+      const adapter = createMockAdapter(member.id, { fail: failing.has(member.id), noUsage: noUsage.has(member.id), speed });
       return { member, adapter, model: adapter.model };
     }
     const apiKey = env[member.env.apiKey]?.trim();
@@ -54,6 +56,12 @@ export function buildSeats(env: Env = process.env): Seat[] {
       return { member, adapter: null, model, missing: "key" };
     }
   });
+}
+
+/** Delay multiplier for mock answers: 1 = normal, 3 = three times slower. */
+export function mockSpeed(v: string | undefined): number {
+  const n = Number.parseFloat(v ?? "");
+  return Number.isFinite(n) && n >= 0 ? Math.min(n, 20) : 1;
 }
 
 function idSet(v: string | undefined) {

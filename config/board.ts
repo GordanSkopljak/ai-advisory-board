@@ -127,7 +127,9 @@ export const VERDICT_FALLBACK_ORDER = ["claude", "openai", "gemini", "deepseek",
 
 export function memberSystemPrompt(m: MemberConfig, totalMembers: number): string {
   return [
-    `You are ${m.name} (${m.vendor}), one of ${totalMembers} members of an AI Advisory Board.`,
+    totalMembers === 1
+      ? `You are ${m.name} (${m.vendor}), the only active member of an AI Advisory Board today.`
+      : `You are ${m.name} (${m.vendor}), one of ${totalMembers} active members of an AI Advisory Board.`,
     `Your role on the board: ${m.role}`,
     "The user brings a real problem or question. Give honest, specific, useful advice.",
     "Be direct. Disagree when you disagree. Do not pad. Use short Markdown sections or bullets.",
