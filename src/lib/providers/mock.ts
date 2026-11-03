@@ -98,6 +98,8 @@ export function buildMockAnswer(memberId: string, prompt: string, system: string
 
 export interface MockOptions {
   fail?: boolean;
+  /** Simulate a provider that sends no usage report. */
+  noUsage?: boolean;
   /** Multiplier for delays; tests use 0 for speed. */
   speed?: number;
 }
@@ -115,6 +117,10 @@ function sleep(ms: number, signal: AbortSignal) {
       { once: true },
     );
   });
+}
+
+export function mockUsage(input: string, output: string) {
+  return { inputTokens: Math.ceil(input.length / 4) + 12, outputTokens: Math.ceil(output.length / 4) };
 }
 
 export function createMockAdapter(memberId: string, opts: MockOptions = {}): ProviderAdapter {
@@ -144,7 +150,8 @@ export function createMockAdapter(memberId: string, opts: MockOptions = {}): Pro
           : undefined;
       return {
         text,
-        usage: { inputTokens: Math.ceil(prompt.length / 4), outputTokens: tokens.length },
+        // Roughly how real tokenizers count English: about 4 characters per token.
+        usage: opts.noUsage ? undefined : mockUsage(req.system + prompt, text),
         citations,
       };
     },

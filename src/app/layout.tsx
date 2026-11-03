@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "AI Advisory Board",
-  description: "Bring a problem to a board of seven AI advisors and watch them debate it live.",
+  description: "Bring a problem to a board of AI advisors and watch them debate it live.",
 };
 
 export const viewport: Viewport = { themeColor: "#0b0d12", width: "device-width", initialScale: 1 };

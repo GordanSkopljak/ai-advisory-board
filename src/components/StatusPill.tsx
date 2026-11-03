@@ -8,6 +8,7 @@ const STYLES: Record<PanelStatus, { label: string; cls: string }> = {
   error: { label: "Error", cls: "text-rose-300 border-rose-300/40 light:text-rose-700 light:border-rose-700/40" },
   "no-key": { label: "No key", cls: "text-muted border-line border-dashed" },
   skipped: { label: "Skipped", cls: "text-muted border-line" },
+  off: { label: "Switched off", cls: "text-muted border-line border-dashed" },
 };
 
 export function StatusPill({ status }: { status: PanelStatus }) {

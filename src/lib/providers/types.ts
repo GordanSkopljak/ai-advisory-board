@@ -6,6 +6,13 @@ export interface ChatMessage {
 export interface Usage {
   inputTokens?: number;
   outputTokens?: number;
+  /**
+   * True when the numbers are an estimate made by this app (about 4
+   * characters per token), not reported by the provider. Used for calls that
+   * were cancelled because the member was switched off: the provider was
+   * still working and billing, but never sent a usage report.
+   */
+  estimated?: boolean;
 }
 
 export interface Citation {

@@ -3,7 +3,7 @@ import { MEMBERS } from "@config/board";
 import { runDebate } from "@/lib/debate/orchestrator";
 import type { DebateEvent } from "@/lib/debate/events";
 import { createMockAdapter } from "@/lib/providers/mock";
-import { applyEvent, newSession, panelStatus, parseSSE, totalUsage } from "@/lib/session";
+import { applyEvent, newSession, panelStatus, parseSSE, totalUsage, usageEntries } from "@/lib/session";
 import { sessionToMarkdown } from "@/lib/exportMarkdown";
 
 describe("client session reducer and export", () => {
@@ -45,5 +45,27 @@ describe("client session reducer and export", () => {
     expect(md).toContain("no key configured");
     expect(md).toContain("> Error:");
     expect(md).toContain("**Sources**");
+  });
+});
+
+describe("missing usage", () => {
+  it("records calls without usage as 'No usage data', not zero, through session, export and legacy sessions", async () => {
+    const events: DebateEvent[] = [];
+    const seats = MEMBERS.map((member) => ({
+      member,
+      adapter: createMockAdapter(member.id, { speed: 0, noUsage: member.id === "kimi" }),
+      model: `mock-${member.id}`,
+    }));
+    await runDebate({ question: "Q?", seats, rounds: 2, timeoutMs: 2000, maxTokens: 100, emit: (e) => events.push(e) });
+    const s = events.reduce(applyEvent, newSession("x", "Q?", 2));
+    expect(totalUsage(s, "kimi")).toBeUndefined();
+    expect(s.usage!.filter((u) => u.memberId === "kimi").every((u) => !u.reported)).toBe(true);
+    expect(s.usage!.filter((u) => u.stage === "verdict")).toHaveLength(1);
+    expect(sessionToMarkdown(s)).toContain("| Kimi | No usage data | No usage data |");
+
+    // Sessions saved before the usage log existed are rebuilt from their answers.
+    const legacy = { ...s, usage: undefined };
+    const rebuilt = usageEntries(legacy);
+    expect(rebuilt.filter((u) => u.reported)).toHaveLength(s.usage!.filter((u) => u.reported).length);
   });
 });

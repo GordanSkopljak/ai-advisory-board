@@ -1,5 +1,8 @@
+import { randomBytes, randomUUID } from "node:crypto";
+import { registerDebate } from "@/lib/debate/control";
 import { runDebate } from "@/lib/debate/orchestrator";
 import type { DebateEvent } from "@/lib/debate/events";
+import { Switchboard } from "@/lib/debate/switchboard";
 import { buildSeats, settings } from "@/lib/providers/registry";
 
 export const runtime = "nodejs";
@@ -10,7 +13,7 @@ export const maxDuration = 800;
 const MAX_QUESTION = 8000;
 
 export async function POST(request: Request) {
-  let body: { question?: unknown; rounds?: unknown };
+  let body: { question?: unknown; rounds?: unknown; off?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -25,6 +28,17 @@ export async function POST(request: Request) {
   const cfg = settings();
   const rounds = typeof body.rounds === "number" ? body.rounds : cfg.rounds;
   const seats = buildSeats();
+  const known = new Set(seats.map((s) => s.member.id));
+  const off = Array.isArray(body.off) ? body.off.filter((x): x is string => typeof x === "string" && known.has(x)) : [];
+  const switchboard = new Switchboard(off);
+  const sessionId = randomUUID();
+  const controlToken = randomBytes(24).toString("base64url");
+  const unregister = registerDebate(
+    sessionId,
+    controlToken,
+    switchboard,
+    seats.filter((s) => s.adapter).map((s) => s.member.id),
+  );
   const encoder = new TextEncoder();
   const abort = new AbortController();
   request.signal.addEventListener("abort", () => abort.abort(new Error("Client disconnected")), { once: true });
@@ -60,10 +74,14 @@ export async function POST(request: Request) {
           mock: cfg.mock,
           emit: send,
           signal: abort.signal,
+          switchboard,
+          sessionId,
+          controlToken,
         });
       } catch (err) {
         send({ type: "fatal", error: err instanceof Error ? err.message : "Unexpected server error" });
       } finally {
+        unregister();
         clearInterval(ping);
         if (!closed) {
           closed = true;
