@@ -3,6 +3,22 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { DebateEvent } from "./debate/events";
 import { applyEvent, newSession, parseSSE, type SessionState } from "./session";
 
+async function postSwitch(c: { sessionId: string; token: string }, memberId: string, on: boolean): Promise<string | null> {
+  try {
+    const res = await fetch("/api/debate/control", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId: c.sessionId, token: c.token, memberId, on }),
+    });
+    // 404: the debate just finished; the switch still applies to the next one.
+    if (res.ok || res.status === 404) return null;
+    const j = await res.json().catch(() => ({}));
+    return (j as { error?: string }).error ?? `Switch failed (${res.status})`;
+  } catch (err) {
+    return err instanceof Error ? err.message : "Network error";
+  }
+}
+
 function uid() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
@@ -18,6 +34,9 @@ export function useDebate(onFinished: (s: SessionState) => void) {
   const abortRef = useRef<AbortController | null>(null);
   /** Control channel for the running debate. Kept out of SessionState so it is never saved. */
   const controlRef = useRef<{ sessionId: string; token: string } | null>(null);
+  /** Flips made after Convene but before the server sent its control token. */
+  const pendingRef = useRef<Map<string, boolean>>(new Map());
+  const runningRef = useRef(false);
   const queue = useRef<DebateEvent[]>([]);
   const frame = useRef<number | null>(null);
   const finishedRef = useRef(onFinished);
@@ -44,6 +63,8 @@ export function useDebate(onFinished: (s: SessionState) => void) {
       const ac = new AbortController();
       abortRef.current = ac;
       controlRef.current = null;
+      pendingRef.current.clear();
+      runningRef.current = true;
       queue.current = [];
       const initial = newSession(uid(), question, rounds);
       setSession(initial);
@@ -72,7 +93,12 @@ export function useDebate(onFinished: (s: SessionState) => void) {
           for (const e of parsed.events) {
             if (e.type === "done" || e.type === "fatal" || e.type === "halted") ended = true;
             if (e.type === "session") {
-              if (e.sessionId && e.controlToken) controlRef.current = { sessionId: e.sessionId, token: e.controlToken };
+              if (e.sessionId && e.controlToken) {
+                const c = { sessionId: e.sessionId, token: e.controlToken };
+                controlRef.current = c;
+                for (const [memberId, on] of pendingRef.current) void postSwitch(c, memberId, on);
+                pendingRef.current.clear();
+              }
               const { controlToken: _secret, ...safe } = e;
               void _secret;
               enqueue(safe);
@@ -94,7 +120,10 @@ export function useDebate(onFinished: (s: SessionState) => void) {
           ended = true;
         }
       } finally {
-        if (abortRef.current === ac) controlRef.current = null;
+        if (abortRef.current === ac) {
+          controlRef.current = null;
+          runningRef.current = false;
+        }
         // Let the last frame flush, then report the final state.
         requestAnimationFrame(() => {
           flush();
@@ -118,27 +147,19 @@ export function useDebate(onFinished: (s: SessionState) => void) {
    */
   const setMemberOn = useCallback(async (memberId: string, on: boolean): Promise<string | null> => {
     const c = controlRef.current;
-    if (!c) return null;
-    try {
-      const res = await fetch("/api/debate/control", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId: c.sessionId, token: c.token, memberId, on }),
-      });
-      if (res.ok) return null;
-      // 404: the debate just finished; the switch still applies to the next one.
-      if (res.status === 404) return null;
-      const j = await res.json().catch(() => ({}));
-      return (j as { error?: string }).error ?? `Switch failed (${res.status})`;
-    } catch (err) {
-      return err instanceof Error ? err.message : "Network error";
+    if (!c) {
+      if (runningRef.current) pendingRef.current.set(memberId, on);
+      return null;
     }
+    return postSwitch(c, memberId, on);
   }, []);
 
   const show = useCallback((s: SessionState | null) => {
     abortRef.current?.abort();
     abortRef.current = null;
     controlRef.current = null;
+    runningRef.current = false;
+    pendingRef.current.clear();
     queue.current = [];
     setSession(s);
   }, []);

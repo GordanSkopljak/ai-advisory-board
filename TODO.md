@@ -7,18 +7,29 @@
 * [ ] Confirm Perplexity's citation format for the model you choose (`citations` URL list vs `search_results` objects; both are handled).
 * [ ] Check behavior of thinking models (DeepSeek reasoner, Gemini Pro, OpenAI reasoning): reasoning text is not shown, only the final answer. Consider streaming reasoning into a collapsible section.
 
+## Verify first: prices
+
+* [ ] Check every price in `config/pricing.ts` against the providers' official pricing pages; all are marked "verify before use" and several third party sources disagreed. Add prices for the exact model ids you use (for example `grok-4.6` from `.env.example` has no price yet).
+* [ ] Set `USD_TO_EUR_RATE` to a current rate; the 0.87 default is from mid 2026.
+* [ ] Perplexity per search fees, cache discounts and long context surcharges are not in the estimate.
+
 ## Product
 
 * [ ] Inline citation links: turn `[1]` markers in Perplexity answers into links to the matching source.
-* [ ] Let the user pick which seats sit on the board per session.
 * [ ] Follow up questions to the board in the same session, keeping context.
-* [ ] Per session cost estimate from token usage and a price table.
 * [ ] A "disagreement map" view that highlights where members changed their minds between rounds.
 * [ ] Retry button on a single failed panel.
 * [ ] Share link or PDF export in addition to Markdown.
 * [ ] Attachments (documents, spreadsheets) as context for the question.
 
+* [ ] Estimate tokens for calls that time out or fail mid stream too (only switched off calls are estimated now).
+* [ ] Read usage from the stream start where a provider sends it (Anthropic's `message_start` carries input tokens), so a switched off call can report real input tokens instead of an estimate.
+* [ ] Usage dashboard: a budget alert, and grouping by model id when a member's model changes over time.
+
 ## Engineering
+
+* [ ] The control endpoint keeps running debates in memory. On serverless or multi instance hosts a switch request can land on another instance and fail (the UI reverts the switch and shows the error). Use a shared store such as Redis, or sticky sessions.
+* [ ] Usage data lives in localStorage like the history; it does not follow you across browsers.
 
 * [ ] History lives in localStorage only. Move to SQLite or a hosted DB if you want history across devices.
 * [ ] A running debate is lost if you reload the page; persist partial state as it streams.
