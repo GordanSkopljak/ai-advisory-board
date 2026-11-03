@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { MemberInfo } from "@/lib/debate/events";
-import { isOff, panelStatus, totalUsage, type SessionState } from "@/lib/session";
+import { isFinished, isOff, panelStatus, totalUsage, usageEntries, type SessionState } from "@/lib/session";
 import { Markdown } from "./Markdown";
 import { MemberSwitch } from "./MemberSwitch";
 import { StatusPill } from "./StatusPill";
@@ -29,6 +29,7 @@ export function MemberPanel({
   const status = panelStatus(session, member, round);
   const answer = session.answers[member.id]?.[round];
   const usage = totalUsage(session, member.id);
+  const calls = usageEntries(session).filter((e) => e.memberId === member.id).length;
   const bodyRef = useRef<HTMLDivElement>(null);
   const live = status === "streaming";
   const off = isOff(session, member.id);
@@ -183,7 +184,11 @@ export function MemberPanel({
           <span>
             {usage
               ? `≈ ${fmt(usage.inputTokens)} in · ${fmt(usage.outputTokens)} out tokens${usage.estimated ? " (partly estimated)" : ""}`
-              : "No usage data"}
+              : calls > 0
+                ? "No usage data"
+                : isFinished(session)
+                  ? "Did not take part"
+                  : ""}
           </span>
           {answer?.ms ? <span>{(answer.ms / 1000).toFixed(1)}s</span> : null}
         </footer>

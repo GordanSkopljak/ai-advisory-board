@@ -12,6 +12,12 @@ const res = await fetch(`${base}/api/debate`, {
 });
 if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
+// Switch one member off mid debate through the control endpoint.
+const SWITCH_OFF = process.env.SMOKE_SWITCH_OFF ?? "grok";
+let control = null;
+let switched = false;
+let cancelled = null;
+
 const decoder = new TextDecoder();
 let buf = "";
 const counts = {};
@@ -27,6 +33,18 @@ for await (const chunk of res.body) {
     if (!line) continue;
     const e = JSON.parse(line.slice(5));
     counts[e.type] = (counts[e.type] ?? 0) + 1;
+    if (e.type === "session" && e.sessionId) control = { sessionId: e.sessionId, token: e.controlToken };
+    if (e.type === "token" && e.memberId === SWITCH_OFF && control && !switched) {
+      switched = true;
+      const r = await fetch(`${base}/api/debate/control`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...control, memberId: SWITCH_OFF, on: false }),
+      });
+      console.log(`  switched ${SWITCH_OFF} off: HTTP ${r.status}`);
+    }
+    if (e.type === "member_cancelled") cancelled = e;
+    if (e.type === "halted") order.push(`halted: ${e.reason}`);
     if (e.type === "round") order.push(`round ${e.round}`);
     if (e.type === "verdict_start") order.push(`verdict by ${e.chair.name}${e.chair.fallback ? " (fallback)" : ""}`);
     if (e.type === "member_error") console.log(`  error: ${e.memberId} round ${e.round}: ${e.error}`);
@@ -37,6 +55,11 @@ for await (const chunk of res.body) {
 console.log("Flow:", order.join(" -> "));
 console.log("Event counts:", counts);
 console.log(`Took ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+if (switched && !cancelled) {
+  console.error(`FAIL: ${SWITCH_OFF} was switched off but its call was not cancelled`);
+  process.exit(1);
+}
+if (cancelled) console.log(`  ${cancelled.memberId} cancelled in round ${cancelled.round}, estimated usage`, cancelled.usage);
 if (!verdict) {
   console.error("FAIL: no verdict produced");
   process.exit(1);
