@@ -26,6 +26,12 @@ export interface MemberConfig {
    * be eaten by hidden reasoning, so OpenAI defaults to "none".
    */
   tokenLimitParam?: "max_tokens" | "max_completion_tokens" | "none";
+  /**
+   * Extra fields sent with every request (OpenAI compatible seats only).
+   * DeepSeek thinks by default, and the hidden reasoning can use up the
+   * whole token budget, leaving an empty answer; so it is switched off.
+   */
+  extraBody?: Record<string, unknown> | ((model: string) => Record<string, unknown> | undefined);
   /** Short role description, injected into the system prompt. */
   role: string;
   /** Accent color for the panel (Tailwind friendly hex). */
@@ -63,6 +69,7 @@ export const MEMBERS: MemberConfig[] = [
     env: { apiKey: "DEEPSEEK_API_KEY", model: "DEEPSEEK_MODEL", baseUrl: "DEEPSEEK_BASE_URL" },
     defaultBaseUrl: "https://api.deepseek.com",
     streamUsage: true,
+    extraBody: { thinking: { type: "disabled" } },
     role:
       "Rigorous analyst. You reason step by step, check the logic and numbers, and expose hidden assumptions.",
     color: "#5b6cff",
@@ -75,6 +82,10 @@ export const MEMBERS: MemberConfig[] = [
     env: { apiKey: "MOONSHOT_API_KEY", model: "MOONSHOT_MODEL", baseUrl: "MOONSHOT_BASE_URL" },
     defaultBaseUrl: "https://api.moonshot.ai/v1",
     streamUsage: false,
+    // Kimi K3 always thinks (default effort "max"); a 1500 token cap would be
+    // eaten by reasoning, so no cap is sent and effort is lowered to "low".
+    tokenLimitParam: "none",
+    extraBody: (model) => (/^kimi-k3/i.test(model) ? { reasoning_effort: "low" } : undefined),
     role:
       "Contrarian. You deliberately look for the option nobody else is considering and argue against the obvious answer when it is weak.",
     color: "#a78bfa",

@@ -58,6 +58,7 @@ export const PRICING: Record<PricingProvider, { label: string; pricingPage: stri
     pricingPage: "https://api-docs.deepseek.com/quick_start/pricing",
     models: {
       "deepseek-v4-pro": { input: 1.74, output: 3.48, verify: V, note: "Trackers disagree widely ($0.435 to $1.74 input); off-peak discounts exist." },
+      "deepseek-flash": { input: 0.3, output: 1.2, verify: V, note: "Peak price; off-peak (outside 01:00-04:00 and 06:00-10:00 UTC weekdays) is half." },
       "deepseek-v4-flash": { input: 0.14, output: 0.28, verify: V },
     },
   },

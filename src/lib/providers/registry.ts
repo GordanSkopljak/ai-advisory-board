@@ -95,6 +95,7 @@ function createAdapter(member: MemberConfig, apiKey: string, model: string, env:
         baseURL,
         streamUsage: member.streamUsage,
         tokenLimitParam: member.tokenLimitParam,
+        extraBody: typeof member.extraBody === "function" ? member.extraBody(model) : member.extraBody,
       });
     }
   }
