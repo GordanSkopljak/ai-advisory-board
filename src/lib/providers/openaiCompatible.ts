@@ -8,6 +8,7 @@ interface Options {
   baseURL: string;
   streamUsage?: boolean;
   tokenLimitParam?: "max_tokens" | "max_completion_tokens" | "none";
+  extraBody?: Record<string, unknown>;
 }
 
 /**
@@ -27,14 +28,21 @@ export function createOpenAICompatibleAdapter(opts: Options): ProviderAdapter {
           ...tokenLimit(opts.tokenLimitParam ?? "max_tokens", req.maxTokens),
           messages: [{ role: "system", content: req.system }, ...req.messages],
           ...(opts.streamUsage ? { stream_options: { include_usage: true } } : {}),
-        },
+          ...(opts.extraBody ?? {}),
+        } as OpenAI.ChatCompletionCreateParamsStreaming,
         { signal: req.signal },
       );
       let text = "";
+      let reasoningChars = 0;
+      let finishReason: string | null | undefined;
       let usage: Usage | undefined;
       const citations = new Map<string, Citation>();
       for await (const chunk of stream) {
-        const delta = chunk.choices?.[0]?.delta?.content;
+        const choice = chunk.choices?.[0];
+        if (choice?.finish_reason) finishReason = choice.finish_reason;
+        const reasoning = (choice?.delta as { reasoning_content?: string } | undefined)?.reasoning_content;
+        if (reasoning) reasoningChars += reasoning.length;
+        const delta = choice?.delta?.content;
         if (delta) {
           text += delta;
           req.onToken(delta);
@@ -43,9 +51,19 @@ export function createOpenAICompatibleAdapter(opts: Options): ProviderAdapter {
         if (u) usage = { inputTokens: u.prompt_tokens, outputTokens: u.completion_tokens };
         collectCitations(chunk as unknown as Record<string, unknown>, citations);
       }
+      if (!text) throw new Error(emptyAnswerMessage(reasoningChars, finishReason));
       return { text, usage, citations: citations.size ? [...citations.values()] : undefined };
     },
   };
+}
+
+/** A clearer error than "Empty response" when the model spent its budget thinking. */
+export function emptyAnswerMessage(reasoningChars: number, finishReason: string | null | undefined): string {
+  if (reasoningChars > 0 && finishReason === "length")
+    return "The model used its whole token budget on hidden reasoning and gave no answer. Raise MAX_OUTPUT_TOKENS or turn thinking off for this model.";
+  if (reasoningChars > 0) return "The model only returned hidden reasoning, no answer text.";
+  if (finishReason === "content_filter") return "The provider's content filter blocked the answer.";
+  return "Empty response from model";
 }
 
 /** Perplexity returns `citations` (URL strings) and/or `search_results` ({title,url}). */

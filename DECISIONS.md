@@ -92,3 +92,10 @@ Each item is a call I made without the owner. Revisit any of them freely.
 * **`PERPLEXITY_MODEL` keeps working with old values.** `sonar` and `sonar-pro` map to effort `fast`, `sonar-reasoning-pro` to `low`, `sonar-deep-research` to `high`, as Perplexity's migration guide recommends. An effort level (`fast`, `low`, `medium`, `high`, `xhigh`) or a `provider/model` id is passed through. An older base URL without `/v1` is fixed automatically.
 * **Sources** come from `response.reasoning.search_results` events and the final `search_results` output item; **usage** from `response.completed`.
 * Verified against a local fake server that mimics the documented event stream; not yet against the live API from the build sandbox.
+
+## DeepSeek and Kimi thinking models
+
+* **DeepSeek thinks by default** (effort high). With a 1500 token cap the hidden reasoning used the whole budget and the answer came back empty. DeepSeek requests now send `thinking: {type: "disabled"}` (set in `config/board.ts` via `extraBody`). Recommended model name is `deepseek-flash`; `deepseek-v4-flash` is a legacy alias.
+* **Kimi K2 is closed to new accounts** since 31 Oct 2026, which returns `404 Not found the model kimi-k2.6 or Permission denied`. Use `kimi-k3` or `kimi-k3.1-pro`. K3 always thinks (default effort `max`), so Kimi gets no output cap and `reasoning_effort: "low"`.
+* **Clearer error** when a model returns only reasoning: the panel now says the budget went on hidden reasoning instead of "Empty response from model".
+* Kimi K3 prices were not published in a form I could read, so the usage dashboard shows no price for it until one is added to `config/pricing.ts`.

@@ -65,3 +65,28 @@ describe("handleAgentEvent", () => {
     expect(() => handleAgentEvent({ type: "response.failed", response: { error: { message: "quota" } } }, api)).toThrow("quota");
   });
 });
+
+import { emptyAnswerMessage } from "../src/lib/providers/openaiCompatible";
+import { buildSeats } from "../src/lib/providers/registry";
+import { MEMBERS } from "../config/board";
+
+describe("emptyAnswerMessage", () => {
+  it("explains a token budget spent on reasoning", () => {
+    expect(emptyAnswerMessage(500, "length")).toMatch(/token budget/);
+    expect(emptyAnswerMessage(0, "stop")).toBe("Empty response from model");
+  });
+});
+
+describe("thinking settings", () => {
+  it("switches DeepSeek thinking off and lowers Kimi K3 effort", () => {
+    const ds = MEMBERS.find((m) => m.id === "deepseek")!;
+    expect(ds.extraBody).toEqual({ thinking: { type: "disabled" } });
+    const kimi = MEMBERS.find((m) => m.id === "kimi")!;
+    const fn = kimi.extraBody as (m: string) => Record<string, unknown> | undefined;
+    expect(fn("kimi-k3")).toEqual({ reasoning_effort: "low" });
+    expect(fn("kimi-k2.6")).toBeUndefined();
+    const seats = buildSeats({ MOONSHOT_API_KEY: "k", MOONSHOT_MODEL: "kimi-k3", DEEPSEEK_API_KEY: "k", DEEPSEEK_MODEL: "deepseek-flash" });
+    expect(seats.find((s) => s.member.id === "kimi")?.adapter).toBeTruthy();
+    expect(seats.find((s) => s.member.id === "deepseek")?.adapter).toBeTruthy();
+  });
+});
