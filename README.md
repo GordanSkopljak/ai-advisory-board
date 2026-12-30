@@ -2,6 +2,10 @@
 
 Bring a problem to a board of up to seven AI advisors and watch them debate it live. Each seat is a different model provider. They answer independently, then read and critique each other, and finally Claude, as Head of the Board, delivers one synthesized verdict.
 
+[![A real board session: Claude, DeepSeek and Perplexity answer, critique each other, and Claude writes the verdict](docs/demo.gif)](docs/demo.mp4)
+
+*A real session recorded on 3 November 2026, sped up to 20 seconds. Only three of the seven seats had keys that day (Claude, DeepSeek and Perplexity); the other four show "No key configured" and the debate runs without them. Click the animation for a sharper MP4.*
+
 | Seat | Provider | Role on the board |
 | --- | --- | --- |
 | Claude | Anthropic | Head of the Board, debates and writes the verdict |
